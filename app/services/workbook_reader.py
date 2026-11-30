@@ -5,6 +5,8 @@ from typing import Any
 
 from openpyxl import load_workbook
 
+from app.services.trigger import check_trigger
+
 
 WORKBOOK_PATH = (
     Path(__file__).resolve().parents[1]
@@ -22,7 +24,7 @@ def _number(value: Any) -> float | None:
     return number if isfinite(number) else None
 
 
-def read_ranges() -> dict[str, Any]:
+def read_ranges(tolerance_percent: float = 0.5) -> dict[str, Any]:
     workbook = load_workbook(WORKBOOK_PATH, read_only=True, data_only=True)
     try:
         if SHEET_NAME not in workbook:
@@ -72,17 +74,22 @@ def read_ranges() -> dict[str, Any]:
                     ),
                 }
             )
+            rows[-1].update(check_trigger(rows[-1], tolerance_percent))
     finally:
         workbook.close()
 
     valid_count = sum(row["valid"] for row in rows)
+    hit_count = sum(row["trigger_hit"] for row in rows)
     return {
         "sheet": SHEET_NAME,
+        "tolerance_percent": tolerance_percent,
+        "checked_at": datetime.now().astimezone().isoformat(),
         "last_saved": datetime.fromtimestamp(
             WORKBOOK_PATH.stat().st_mtime
         ).astimezone().isoformat(),
         "total": len(rows),
         "valid": valid_count,
         "unavailable": len(rows) - valid_count,
+        "hits": hit_count,
         "rows": rows,
     }

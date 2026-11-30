@@ -19,6 +19,12 @@ The workbook data endpoint is `GET /api/v1/ranges`.
 Place `Sunil FnO decoding bhavcopy Monthly.xlsx` in `app/doc/`. The dashboard
 reads the `Range filter (monthly trade typ` sheet and shows its last saved
 values. Use **Refresh data** after saving changes to the workbook.
+While the dashboard is open, it also checks the saved file every minute.
+
+The dashboard marks a **trigger hit** when Today CLOSE is within the selected
+percentage of either Lower 1 or Upper 1. The default is 0.5%. Use **Hits only**
+to see matching scripts. This checks the saved workbook snapshot; it does not
+record past hits or send popup notifications yet.
 
 ## Layout
 

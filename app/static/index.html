@@ -13,13 +13,14 @@
         <div>
           <p class="eyebrow">F&O Target</p>
           <h1>Monthly range data</h1>
-          <p class="subtitle">Lower and upper levels beside the saved Today CLOSE value.</p>
+          <p class="subtitle">Check whether Today CLOSE is near either monthly level.</p>
         </div>
         <button id="refresh" class="button" type="button">Refresh data</button>
       </header>
 
       <section class="summary" aria-label="Data summary">
         <div class="summary-card"><span>Scripts</span><strong id="total">—</strong></div>
+        <div class="summary-card hit-card"><span>Trigger hits</span><strong id="hits">—</strong></div>
         <div class="summary-card"><span>Ready</span><strong id="valid">—</strong></div>
         <div class="summary-card"><span>Unavailable</span><strong id="unavailable">—</strong></div>
       </section>
@@ -30,11 +31,16 @@
             <h2>Range filter</h2>
             <p id="source-info" class="muted">Loading workbook data…</p>
           </div>
-          <label class="search-label">
-            <span class="visually-hidden">Search scripts</span>
-            <input id="search" type="search" placeholder="Search script" autocomplete="off" />
-          </label>
+          <div class="controls">
+            <label class="tolerance-label" for="tolerance">Near within <input id="tolerance" type="number" min="0" max="10" step="0.1" value="0.5" /> %</label>
+            <label class="check-label" for="hits-only"><input id="hits-only" type="checkbox" /> Hits only</label>
+            <label class="search-label">
+              <span class="visually-hidden">Search scripts</span>
+              <input id="search" type="search" placeholder="Search script" autocomplete="off" />
+            </label>
+          </div>
         </div>
+        <p id="rule-info" class="rule-info">A hit means Today CLOSE is within 0.5% of Lower 1 or Upper 1.</p>
         <p id="message" class="message" role="status" aria-live="polite"></p>
         <div class="table-wrap">
           <table>
@@ -44,7 +50,8 @@
                 <th scope="col" class="number">Lower 1</th>
                 <th scope="col" class="number">Upper 1</th>
                 <th scope="col" class="number">Today CLOSE</th>
-                <th scope="col">Data</th>
+                <th scope="col" class="number">Nearest gap</th>
+                <th scope="col">Trigger</th>
               </tr>
             </thead>
             <tbody id="range-rows"></tbody>
