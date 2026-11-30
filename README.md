@@ -37,41 +37,74 @@ trigger hits, monitor status, and email history. Press **Send test email** and
 confirm that it arrives in `SMTP_TO`. The SMTP server accepting a message does
 not itself prove inbox delivery.
 
-Place `Sunil FnO decoding bhavcopy Monthly.xlsx` in `app/doc/`. The dashboard
-reads the `Range filter (monthly trade typ` sheet and shows its last saved
-values. Use **Refresh data** after saving changes to the workbook.
-While the dashboard is open, it also checks the saved file every minute.
+The default `DATA_SOURCE=excel` reads
+`app/doc/Sunil FnO decoding bhavcopy Monthly.xlsx`. It uses the
+`Range filter (monthly trade typ` tab and its last saved values. Save the
+workbook and use **Refresh data** to see changes.
+
+### Read the shared Google Sheet
+
+The app also supports the linked Google Sheet directly. Its ID and exact tab
+name are already set in `.env` and `.env.example`. The shared link currently
+requires authentication, so set up a read-only service account:
+
+1. In a Google Cloud project, enable the **Google Sheets API** and create a
+   service account. Generate its JSON key.
+2. Save that key as `secrets/google-service-account.json` in this project.
+   The `secrets/` folder and `.env` are ignored by Git. Do not paste the key
+   into source code or commit it.
+3. Open the JSON key and copy its `client_email` address. Share the Google
+   Sheet with that address as **Viewer**.
+4. Change `DATA_SOURCE=google_sheets` in `.env`. Leave the existing
+   `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_TAB`, and
+   `GOOGLE_SERVICE_ACCOUNT_FILE` values in place unless your file changes.
+5. Restart both dashboard and monitor. The dashboard's source line should say
+   **Google Sheet read**. `GET /api/v1/alerts/status` reports
+   `google_access_ready: true` when the key file is present; a successful
+   ranges response proves that it can read the sheet.
+
+The dashboard reads current Sheet values on each refresh and every minute
+while open. The separate monitor reads them every `MONITOR_POLL_SECONDS`,
+which is 60 by default. It hashes the four relevant columns, so it detects
+changes to formula results as well as manual edits. The first successful
+read after switching sources establishes a baseline and does not email
+existing hits. Later changes that enter the trigger band queue email alerts.
+If Sheet access fails, the monitor reports the error and tries again next
+cycle; it will not silently use stale Excel data.
 
 The dashboard marks a **trigger hit** when Today CLOSE is within its selected
 percentage of either Lower 1 or Upper 1. **Hits only** filters the current
 snapshot. The email monitor uses `ALERT_TOLERANCE_PERCENT` from `.env`, which is
 0.5% by default; changing the dashboard preview does not change email alerts.
 
-On its first run, the monitor records the current workbook as a baseline and
-sends no emails for existing hits. After a later workbook save, it emails when
+On its first run, the monitor records the current source as a baseline and
+sends no emails for existing hits. After a later source change, it emails when
 a script enters a hit or the hit boundary/level changes. It does not resend
-while that hit remains active. It checks for workbook saves every
+while that hit remains active. It checks the source every
 `MONITOR_POLL_SECONDS` and retries temporary SMTP failures. Alerts and delivery
 states are stored in `data/alerts.sqlite3`. Use **Retry failed** after correcting
 an SMTP configuration problem.
 
-`Today CLOSE` contains cached spreadsheet formula results. The monitor can only
-react to values saved in the workbook; it does not fetch live market prices.
-Keep the monitor process running on a computer or server that can read the
-workbook. The current app is intended to run on localhost; add authentication
-before exposing it on a network.
+With `DATA_SOURCE=excel`, `Today CLOSE` contains cached formula results and
+only changes when the workbook is saved. With `DATA_SOURCE=google_sheets`, the
+app reads the value returned by Google Sheets each time it polls. Neither
+mode fetches live market prices independently. Keep the monitor process
+running on a computer or server that can access the selected source. The app
+is intended to run on localhost; add authentication before exposing it on a
+network.
 
 ## Check the email flow
 
 1. Start both processes and confirm the dashboard says **Monitor running**.
 2. Send a test email and verify it in the recipient inbox.
-3. For an alert test, point `WORKBOOK_PATH` to a copy of the workbook. Let the
-   monitor read it once as the baseline.
+3. For an Excel alert test, point `WORKBOOK_PATH` to a copy of the workbook.
+   For a Google Sheets test, use a separate test copy of the Sheet. Let the
+   monitor read the selected source once as the baseline.
 4. Move one previously non-hit `Today CLOSE` value into the tolerance band,
    save the copy, and wait for the monitor interval. Check one history row and
-   one email.
-5. Save the same values again. No second email should be created. Move the
-   value away, save, then move it back and save to test a second transition.
+   one email. For Google Sheets, edit the test copy and wait for the poll.
+5. Keep the same values. No second email should be created. Move the value
+   away, then back to test a second transition.
 
 The API endpoints are `GET /api/v1/ranges`, `GET /api/v1/alerts`,
 `GET /api/v1/alerts/status`, `POST /api/v1/alerts/test-email`, and
@@ -88,4 +121,4 @@ API documentation is at `/docs`.
 - `app/schemas/` is for request and response schemas.
 - `app/services/` is for business logic.
 - `app/static/` contains the dashboard.
-- `app/worker.py` runs the workbook monitor and email queue.
+- `app/worker.py` runs the source monitor and email queue.

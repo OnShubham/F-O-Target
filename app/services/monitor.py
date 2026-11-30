@@ -18,6 +18,7 @@ from app.services.alert_store import (
     update_heartbeat,
 )
 from app.services.mailer import send_alert_email
+from app.services.source_reader import google_snapshot_signature, read_source_ranges
 from app.services.workbook_reader import read_ranges
 
 
@@ -47,6 +48,22 @@ def process_workbook(settings: Settings) -> int:
     queued = record_snapshot(settings.database_path, snapshot, signature)
     logger.info(
         "Processed workbook: %s scripts, %s current hits, %s new alerts",
+        snapshot["total"], snapshot["hits"], queued,
+    )
+    return queued
+
+
+def process_google_sheet(settings: Settings) -> int:
+    snapshot = read_source_ranges(settings, settings.tolerance_percent)
+    if snapshot["valid"] == 0:
+        raise ValueError("Google Sheet contains no usable range rows")
+    signature = google_snapshot_signature(settings, snapshot)
+    if get_meta(settings.database_path, "last_signature") == signature:
+        return 0
+
+    queued = record_snapshot(settings.database_path, snapshot, signature)
+    logger.info(
+        "Processed Google Sheet: %s scripts, %s current hits, %s new alerts",
         snapshot["total"], snapshot["hits"], queued,
     )
     return queued
@@ -102,13 +119,16 @@ def run_cycle(settings: Settings) -> None:
     initialize_database(settings.database_path)
     update_heartbeat(settings.database_path)
     try:
-        process_workbook(settings)
+        if settings.data_source == "google_sheets":
+            process_google_sheet(settings)
+        else:
+            process_workbook(settings)
     except FileNotFoundError:
-        set_monitor_error(settings.database_path, "Excel workbook was not found")
-        logger.error("Excel workbook not found: %s", settings.workbook_path)
+        set_monitor_error(settings.database_path, "Data source file was not found")
+        logger.error("Data source file not found: %s", settings.workbook_path)
     except (OSError, ValueError, KeyError, BadZipFile, InvalidFileException) as exc:
         set_monitor_error(
-            settings.database_path, f"Workbook check failed ({type(exc).__name__})"
+            settings.database_path, f"Data source check failed: {exc}"
         )
-        logger.exception("Workbook check failed")
+        logger.exception("Data source check failed")
     deliver_pending(settings)

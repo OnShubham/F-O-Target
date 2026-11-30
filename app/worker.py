@@ -12,8 +12,8 @@ def main() -> None:
     )
     settings = get_settings()
     logging.info(
-        "Starting monitor: workbook=%s, tolerance=%s%%, interval=%ss, smtp=%s",
-        settings.workbook_path,
+        "Starting monitor: source=%s, tolerance=%s%%, interval=%ss, smtp=%s",
+        settings.data_source,
         settings.tolerance_percent,
         settings.poll_seconds,
         "configured" if settings.smtp_ready else "waiting for .env settings",

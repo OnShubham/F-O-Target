@@ -53,6 +53,11 @@ def _send(message: EmailMessage, settings: Settings) -> None:
 def send_alert_email(alert: dict, settings: Settings) -> None:
     detected = datetime.fromisoformat(alert["detected_at"]).astimezone(IST)
     saved = datetime.fromisoformat(alert["workbook_saved_at"]).astimezone(IST)
+    source_type = alert.get("source_type", "excel")
+    source_label = (
+        "Google Sheet checked" if source_type == "google_sheets"
+        else "Workbook saved"
+    )
     message = EmailMessage()
     message["From"] = settings.smtp_from
     message["To"] = settings.smtp_to
@@ -66,8 +71,8 @@ def send_alert_email(alert: dict, settings: Settings) -> None:
         f"Gap: {alert['distance_percent']:.3f}%\n"
         f"Alert tolerance: {settings.tolerance_percent:g}%\n"
         f"Detected: {detected:%d %b %Y, %I:%M:%S %p} IST\n"
-        f"Workbook saved: {saved:%d %b %Y, %I:%M:%S %p} IST\n\n"
-        "This alert uses values in the saved Excel workbook."
+        f"{source_label}: {saved:%d %b %Y, %I:%M:%S %p} IST\n\n"
+        f"This alert uses values from the {source_type.replace('_', ' ')} source."
     )
     _send(message, settings)
 

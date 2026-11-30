@@ -84,7 +84,7 @@ async function loadRanges() {
     const query = new URLSearchParams({ tolerance_percent: String(tolerance) });
     const response = await fetch(`/api/v1/ranges?${query}`, { cache: "no-store" });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || "Could not load workbook data.");
+    if (!response.ok) throw new Error(data.detail || "Could not load source data.");
 
     rows = data.rows;
     document.getElementById("total").textContent = data.total;
@@ -92,10 +92,13 @@ async function loadRanges() {
     document.getElementById("valid").textContent = data.valid;
     document.getElementById("unavailable").textContent = data.unavailable;
     document.getElementById("source-info").textContent =
-      `${data.sheet} · Saved ${new Date(data.last_saved).toLocaleString()} · Checked ${new Date(data.checked_at).toLocaleTimeString()}`;
+      `${data.sheet} · ${data.source_type === "google_sheets" ? "Google Sheet read" : "Workbook saved"} ${new Date(data.last_saved).toLocaleString()} · Checked ${new Date(data.checked_at).toLocaleTimeString()}`;
     document.getElementById("rule-info").textContent =
       `Preview: within ${data.tolerance_percent}% of either level. Email monitor: ${emailTolerance}%.`;
     renderRows();
+    document.querySelector(".footnote").textContent = data.source_type === "google_sheets"
+      ? "Prices shown here were read directly from the Google Sheet."
+      : "Prices shown here are values stored in the last saved Excel workbook.";
   } catch (error) {
     message.textContent = error.message;
   } finally {
@@ -156,13 +159,15 @@ async function loadAlertInfo(setInitialTolerance = false) {
     emailTolerance = status.email_tolerance_percent;
     if (setInitialTolerance) toleranceInput.value = String(emailTolerance);
     const lastCheck = status.last_processed_at
-      ? ` · Last workbook check ${new Date(status.last_processed_at).toLocaleString()}`
-      : " · No workbook check yet";
+      ? ` · Last processed ${new Date(status.last_processed_at).toLocaleString()}`
+      : " · No source check yet";
     document.getElementById("monitor-info").textContent =
-      `${status.monitor_online ? "Monitor running" : "Monitor stopped"}${lastCheck}`;
+      `${status.monitor_online ? "Monitor running" : "Monitor stopped"} · Source ${status.data_source === "google_sheets" ? "Google Sheet" : "Excel"}${lastCheck}`;
     const failed = status.alert_counts.failed || 0;
     document.getElementById("email-info").textContent = status.last_error
-      ? `Workbook error: ${status.last_error}`
+      ? `Source error: ${status.last_error}`
+      : status.data_source === "google_sheets" && !status.google_access_ready
+        ? "Add the Google service account JSON key, then restart the monitor."
       : status.smtp_configured
         ? `SMTP details entered · Email tolerance ${emailTolerance}%${failed ? ` · ${failed} failed emails` : ""}`
         : "Fill SMTP settings in .env, then restart the monitor.";

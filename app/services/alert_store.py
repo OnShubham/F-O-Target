@@ -57,6 +57,7 @@ def initialize_database(path: Path) -> None:
                 today_close REAL NOT NULL,
                 distance_percent REAL NOT NULL,
                 workbook_saved_at TEXT NOT NULL,
+                source_type TEXT NOT NULL DEFAULT 'excel',
                 detected_at TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'pending',
                 attempts INTEGER NOT NULL DEFAULT 0,
@@ -66,6 +67,14 @@ def initialize_database(path: Path) -> None:
             )
             """
         )
+        columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(alert_events)")
+        }
+        if "source_type" not in columns:
+            connection.execute(
+                "ALTER TABLE alert_events ADD COLUMN source_type TEXT NOT NULL DEFAULT 'excel'"
+            )
 
 
 def _set_meta(connection: sqlite3.Connection, key: str, value: str) -> None:
@@ -114,6 +123,11 @@ def record_snapshot(path: Path, snapshot: dict[str, Any], signature: str) -> int
         initialized = connection.execute(
             "SELECT value FROM monitor_meta WHERE key = 'initialized'"
         ).fetchone() is not None
+        active_source = connection.execute(
+            "SELECT value FROM monitor_meta WHERE key = 'active_source'"
+        ).fetchone()
+        if active_source is None or active_source["value"] != snapshot["source_type"]:
+            initialized = False
         detected_at = _now()
         queued = 0
 
@@ -146,14 +160,14 @@ def record_snapshot(path: Path, snapshot: dict[str, Any], signature: str) -> int
                     """
                     INSERT OR IGNORE INTO alert_events (
                         event_key, script, boundary, level, today_close,
-                        distance_percent, workbook_saved_at, detected_at,
-                        next_attempt_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        distance_percent, workbook_saved_at, source_type,
+                        detected_at, next_attempt_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         event_key, script, boundary, level, row["today_close"],
                         row["distance_percent"], snapshot["last_saved"],
-                        detected_at, detected_at,
+                        snapshot["source_type"], detected_at, detected_at,
                     ),
                 )
                 queued += result.rowcount
@@ -173,6 +187,7 @@ def record_snapshot(path: Path, snapshot: dict[str, Any], signature: str) -> int
             )
 
         _set_meta(connection, "initialized", "1")
+        _set_meta(connection, "active_source", snapshot["source_type"])
         _set_meta(connection, "last_signature", signature)
         _set_meta(connection, "last_checked_at", detected_at)
         _set_meta(connection, "last_processed_at", detected_at)
@@ -258,7 +273,7 @@ def list_alerts(path: Path, limit: int = 100) -> list[dict[str, Any]]:
             """
             SELECT id, script, boundary, level, today_close, distance_percent,
                    workbook_saved_at, detected_at, status, attempts, sent_at,
-                   last_error
+                   last_error, source_type
             FROM alert_events ORDER BY id DESC LIMIT ?
             """,
             (limit,),
@@ -296,6 +311,7 @@ def monitor_status(path: Path) -> dict[str, Any]:
         }
     return {
         "initialized": meta.get("initialized") == "1",
+        "active_source": meta.get("active_source"),
         "last_checked_at": meta.get("last_checked_at"),
         "last_heartbeat_at": meta.get("last_heartbeat_at"),
         "last_processed_at": meta.get("last_processed_at"),

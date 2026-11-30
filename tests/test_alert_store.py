@@ -13,7 +13,7 @@ from app.services.alert_store import (
 from app.services.trigger import check_trigger
 
 
-def snapshot(close: float, lower: float = 100.0) -> dict:
+def snapshot(close: float, lower: float = 100.0, source_type: str = "excel") -> dict:
     row = {
         "script": "EXAMPLE",
         "valid": True,
@@ -22,10 +22,39 @@ def snapshot(close: float, lower: float = 100.0) -> dict:
         "today_close": close,
     }
     row.update(check_trigger(row, 0.5))
-    return {"last_saved": "2026-11-30T12:00:00+05:30", "rows": [row]}
+    return {
+        "last_saved": "2026-11-30T12:00:00+05:30",
+        "source_type": source_type,
+        "rows": [row],
+    }
 
 
 class AlertStoreTests(unittest.TestCase):
+    def test_switching_sources_sets_a_fresh_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "alerts.sqlite3"
+            self.assertEqual(record_snapshot(database, snapshot(110), "excel-1"), 0)
+            self.assertEqual(
+                record_snapshot(
+                    database, snapshot(100, source_type="google_sheets"), "google-1"
+                ),
+                0,
+            )
+            self.assertEqual(list_alerts(database), [])
+            self.assertEqual(
+                record_snapshot(
+                    database, snapshot(110, source_type="google_sheets"), "google-2"
+                ),
+                0,
+            )
+            self.assertEqual(
+                record_snapshot(
+                    database, snapshot(100, source_type="google_sheets"), "google-3"
+                ),
+                1,
+            )
+            self.assertEqual(list_alerts(database)[0]["source_type"], "google_sheets")
+
     def test_baseline_transition_and_deduplication(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             database = Path(directory) / "alerts.sqlite3"

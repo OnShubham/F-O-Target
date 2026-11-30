@@ -43,6 +43,12 @@ def alert_status() -> dict:
         "smtp_configured": settings.smtp_ready,
         "email_tolerance_percent": settings.tolerance_percent,
         "poll_seconds": settings.poll_seconds,
+        "data_source": settings.data_source,
+        "google_access_ready": (
+            bool(settings.google_sheet_id)
+            and settings.google_service_account_file is not None
+            and settings.google_service_account_file.is_file()
+        ),
     }
 
 
