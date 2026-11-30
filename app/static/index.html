@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>F&O Range Monitor</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">F&O Target</p>
+          <h1>Monthly range data</h1>
+          <p class="subtitle">Lower and upper levels beside the saved Today CLOSE value.</p>
+        </div>
+        <button id="refresh" class="button" type="button">Refresh data</button>
+      </header>
+
+      <section class="summary" aria-label="Data summary">
+        <div class="summary-card"><span>Scripts</span><strong id="total">—</strong></div>
+        <div class="summary-card"><span>Ready</span><strong id="valid">—</strong></div>
+        <div class="summary-card"><span>Unavailable</span><strong id="unavailable">—</strong></div>
+      </section>
+
+      <section class="panel" aria-label="Excel range data">
+        <div class="toolbar">
+          <div>
+            <h2>Range filter</h2>
+            <p id="source-info" class="muted">Loading workbook data…</p>
+          </div>
+          <label class="search-label">
+            <span class="visually-hidden">Search scripts</span>
+            <input id="search" type="search" placeholder="Search script" autocomplete="off" />
+          </label>
+        </div>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Script</th>
+                <th scope="col" class="number">Lower 1</th>
+                <th scope="col" class="number">Upper 1</th>
+                <th scope="col" class="number">Today CLOSE</th>
+                <th scope="col">Data</th>
+              </tr>
+            </thead>
+            <tbody id="range-rows"></tbody>
+          </table>
+        </div>
+        <p id="result-count" class="table-footer"></p>
+      </section>
+      <p class="footnote">Prices shown here are values stored in the last saved Excel workbook.</p>
+    </main>
+  </body>
+</html>

@@ -2,6 +2,8 @@
 
 ## Setup
 
+Install Python 3.11 or newer and make it available on your PATH. Then run:
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
@@ -10,7 +12,13 @@ uvicorn app.main:app --reload
 ```
 
 Open `http://127.0.0.1:8000/docs` for the interactive API docs.
+Open `http://127.0.0.1:8000/` for the range data dashboard.
 The health endpoint is `GET /api/v1/health`.
+The workbook data endpoint is `GET /api/v1/ranges`.
+
+Place `Sunil FnO decoding bhavcopy Monthly.xlsx` in `app/doc/`. The dashboard
+reads the `Range filter (monthly trade typ` sheet and shows its last saved
+values. Use **Refresh data** after saving changes to the workbook.
 
 ## Layout
 
@@ -20,3 +28,4 @@ The health endpoint is `GET /api/v1/health`.
 - `app/models/` is for persistence models.
 - `app/schemas/` is for request and response schemas.
 - `app/services/` is for business logic.
+- `app/static/` contains the dashboard.
