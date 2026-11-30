@@ -59,6 +59,37 @@
         </div>
         <p id="result-count" class="table-footer"></p>
       </section>
+
+      <section class="panel alerts-panel" aria-label="Email alert history">
+        <div class="toolbar alerts-toolbar">
+          <div>
+            <h2>Email alerts</h2>
+            <p id="monitor-info" class="muted">Checking monitor status…</p>
+            <p id="email-info" class="muted"></p>
+          </div>
+          <div class="controls">
+            <button id="test-email" class="button button-secondary" type="button">Send test email</button>
+            <button id="retry-failed" class="button button-secondary" type="button">Retry failed</button>
+          </div>
+        </div>
+        <p id="email-message" class="message" role="status" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Detected</th>
+                <th scope="col">Script</th>
+                <th scope="col">Boundary</th>
+                <th scope="col" class="number">Today CLOSE</th>
+                <th scope="col" class="number">Gap</th>
+                <th scope="col">Email</th>
+              </tr>
+            </thead>
+            <tbody id="alert-rows"></tbody>
+          </table>
+        </div>
+        <p class="table-footer">The first monitor run records existing hits as a baseline. New hits appear here after a later workbook save.</p>
+      </section>
       <p class="footnote">Prices shown here are values stored in the last saved Excel workbook.</p>
     </main>
   </body>
